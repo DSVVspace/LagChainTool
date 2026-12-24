@@ -1,0 +1,13 @@
+// LagChainTool.mel
+// 指数延迟链面板工具 —— Maya MEL 入口
+//
+// 用法（安装后）：
+//   在 Maya 左下角命令行输入：LagChainTool;  然后回车
+// 或在脚本编辑器 MEL 标签里执行：
+//   source "LagChainTool.mel";
+//   LagChainTool;
+
+global proc LagChainTool()
+{
+    python("import importlib; import LagChainTool.lag_chain_tool as _lct; importlib.reload(_lct); _lct.show()");
+}
