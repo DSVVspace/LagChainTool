@@ -1,0 +1,52 @@
+name: Create v1.0.0 release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v1.0.0.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create tag v1.0.0 and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "Release v1.0.0 already exists; nothing to do."
+            exit 0
+          fi
+          cat > /tmp/notes.md <<'EOF'
+          ## LagChainTool v1.0.0
+
+          首个正式版本 —— Maya 指数延迟链面板工具（MIT 开源）。
+
+          ### 主要特性
+          - 选中 2 个及以上物体，一键创建基于 Maya expression 的指数延迟跟随链，无需逐帧烘焙关键帧
+          - 链头带可 K 的 `lag` 通道，可在通道盒中实时调节拖尾强度
+          - 灵活排序：自动（最长轴）/ X 轴 / Y 轴 / Z 轴 / 选择顺序，支持反向（交换链头链尾）
+          - 可选影响轴向（X / Y / Z）与间距模式（保持原始间距 / 贴合前一个物体）
+          - 一键清除：删除工具生成的表达式与自定义属性，并复位到原始位置
+          - 自动适配 PySide2（Maya 2024 及更早）与 PySide6（Maya 2025+）
+
+          ### 兼容性与安装
+          - Maya 2022 及以上，无第三方依赖
+          - 将 `LagChainTool/` 目录与 `LagChainTool.mel` 复制到 Maya 用户 scripts 目录，重启 Maya 后在命令行输入 `LagChainTool;`，或在脚本编辑器执行 `import LagChainTool; LagChainTool.show()`
+
+          ### English
+          First public release of **LagChainTool** — a lightweight Maya panel tool that builds an expression-based exponential delay chain on 2+ selected objects. It provides a keyable `lag` channel on the chain head for live tuning, flexible ordering / axis / gap options, one-click cleanup, and automatic PySide2/PySide6 support (Maya 2022+, no third-party dependencies). MIT licensed.
+
+          **Target commit**: 59981d29ce1eeac1fb5d76c12f0efe5a395ae0a6
+          EOF
+          gh release create v1.0.0 \
+            --target 59981d29ce1eeac1fb5d76c12f0efe5a395ae0a6 \
+            --title "LagChainTool v1.0.0" \
+            --notes-file /tmp/notes.md \
+            --latest
