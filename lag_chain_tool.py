@@ -24,6 +24,17 @@ except ImportError:  # Maya 2025+
 from maya import OpenMayaUI as omui
 import maya.cmds as mc
 
+# Qt6 (PySide6) moved enum members under Qt.AlignmentFlag; keep one code path for both.
+_ALIGN_RIGHT = getattr(QtCore.Qt, "AlignmentFlag", QtCore.Qt).AlignRight
+
+WINDOW_OBJECT_NAME = "lagChainToolWindow"
+
+# Qt5 exposes QEvent.DeferredDelete directly, Qt6 nests it under QEvent.Type.
+_QT_EVENT = getattr(QtCore, "QEvent", None)
+_DEFERRED_DELETE = getattr(_QT_EVENT, "DeferredDelete", None)
+if _DEFERRED_DELETE is None and _QT_EVENT is not None:
+    _DEFERRED_DELETE = getattr(getattr(_QT_EVENT, "Type", None), "DeferredDelete", None)
+
 EXPR_PREFIXES = ("lagChainExpr", "lagChainToolExpr")
 AXES = ("X", "Y", "Z")
 TRANS_ATTR = {"X": "translateX", "Y": "translateY", "Z": "translateZ"}
@@ -173,7 +184,7 @@ def build_lag_chain(objs, lag, axes, keep_gap):
 class LagChainWindow(QtWidgets.QDialog):
     def __init__(self, parent=None):
         super(LagChainWindow, self).__init__(parent)
-        self.setObjectName("lagChainToolWindow")
+        self.setObjectName(WINDOW_OBJECT_NAME)
         self.setWindowTitle("指数延迟链 · Lag Chain")
         self.setModal(False)
         self.setMinimumWidth(520)
@@ -216,7 +227,7 @@ class LagChainWindow(QtWidgets.QDialog):
         # ---- 2. parameters ----
         par_box = QtWidgets.QGroupBox("2  参数")
         form = QtWidgets.QFormLayout(par_box)
-        form.setLabelAlignment(QtCore.Qt.AlignRight)
+        form.setLabelAlignment(_ALIGN_RIGHT)
 
         self.lag_spin = QtWidgets.QDoubleSpinBox()
         self.lag_spin.setRange(0.01, 3.0)
@@ -328,6 +339,38 @@ class LagChainWindow(QtWidgets.QDialog):
         self.status_label.setText("已清除 %d 个物体的延迟效果并复位到原始位置。" % n)
 
 
+def _flush_deferred_deletes():
+    """Process pending deleteLater() right away so closed panels really disappear."""
+    if _DEFERRED_DELETE is None:
+        return
+    try:
+        QtCore.QCoreApplication.sendPostedEvents(None, _DEFERRED_DELETE)
+    except Exception:
+        pass
+
+
+def _close_existing_windows():
+    """Close any panel window left over from a previous call or module reload.
+
+    The panel is opened from several entry points (MEL command, shelf button,
+    Python import).  Each call must reuse the single visible panel instead of
+    stacking duplicate windows; after ``importlib.reload`` the module-level
+    ``_window`` reference is gone, so also scan the widget tree by object name.
+    """
+    try:
+        widgets = list(QtWidgets.QApplication.allWidgets())
+    except Exception:
+        widgets = []
+    for w in widgets:
+        try:
+            if w.objectName() == WINDOW_OBJECT_NAME and shiboken.isValid(w):
+                w.close()
+                w.deleteLater()
+        except Exception:
+            pass
+    _flush_deferred_deletes()
+
+
 def show():
     global _window
     try:
@@ -336,6 +379,8 @@ def show():
             _window.deleteLater()
     except Exception:
         pass
+    _window = None
+    _close_existing_windows()
     ptr = omui.MQtUtil.mainWindow()
     parent = shiboken.wrapInstance(int(ptr), QtWidgets.QWidget) if ptr else None
     _window = LagChainWindow(parent)

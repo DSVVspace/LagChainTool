@@ -6,7 +6,7 @@ In Maya Python:
     LagChainTool.show()
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 from .lag_chain_tool import (
     show,

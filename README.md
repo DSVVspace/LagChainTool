@@ -23,10 +23,11 @@
 ## 安装
 
 1. 将本仓库中的 `LagChainTool` 文件夹与 `LagChainTool.mel` 复制到 Maya 的用户脚本目录：
-   - Windows：`C:\Users\<用户名>\Documents\maya\<版本>\scripts\`
+   - Windows：`C:\Users\<用户名>\Documents\maya\<版本>\scripts\`；**中文/多语言版 Maya 2024 实际使用 `Documents\maya\<版本>\zh_CN\scripts\`**（以 Maya 内 `maya.cmds.internalVar(userScriptDir=True)` 的返回值为准）
    - macOS：`~/Library/Preferences/Autodesk/maya/<版本>/scripts/`
    - Linux：`~/maya/<版本>/scripts/`
 2. 重启 Maya（或在脚本编辑器中执行 `rehash;` 刷新脚本路径）。
+3. 注意：本仓库根目录即包本体，安装时目录名必须是 `LagChainTool`（即 `scripts/LagChainTool/__init__.py` 与 `scripts/LagChainTool/lag_chain_tool.py`），并把 `LagChainTool.mel` 放到 `scripts/` 根下（也建议在包目录内留一份副本）。不要在其它 `scripts` 目录里放同名空文件夹，以免混淆。
 
 安装完成后目录结构应为：
 
@@ -116,6 +117,18 @@ LagChainTool/
 ├── LICENSE
 └── README.md
 ```
+
+## 更新记录
+
+### v1.0.1 (2026-12-28)
+
+- **面板单例去重**：`show()` 现在除了检查模块级 `_window`，还会遍历 `QApplication.allWidgets()` 关闭所有 `objectName == "lagChainToolWindow"` 的旧面板，并立即处理 `deleteLater()`，确保旧窗口真正销毁；修复经 MEL 入口重复打开（`LagChainTool;` 会 reload 模块导致 `_window` 重置）时叠出多个窗口的问题；关闭面板后重新打开也不会失效。
+- **Qt6 / PySide6 兼容**：`Qt.AlignRight` 改为通过 `Qt.AlignmentFlag.AlignRight`（带回退）解析，兼容 Maya 2025+ 的 PySide6。
+- 其余行为不变（表达式驱动、通道盒 `lag` 实时调参、一键清除）。
+
+### v1.0.0 (2026-12-24)
+
+- 首个公开版本：面板 UI、指数延迟链构建/清除、链头 `lag` 通道、排序/轴向/间距选项、MEL 入口 `LagChainTool;`、PySide2/PySide6 双兼容。
 
 ## 许可
 
