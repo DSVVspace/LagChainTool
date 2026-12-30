@@ -3,7 +3,8 @@
 
 在 Maya 中运行本文件（脚本编辑器 -> Python 标签 -> 打开并执行）：
 会沿 +X 轴生成一排立方体，建立指数延迟链，并用颜色区分链头（橙）到链尾（青）。
-执行后拖动链头或修改其通道盒中的 lag 属性，即可观察整条链的拖尾效果。
+执行后拖动链头，或修改其通道盒中的 4 个延迟属性
+（lagHeadTime / lagTailTime / lagHeadAmp / lagTailAmp），即可观察整条链的拖尾效果。
 """
 
 from maya import cmds as mc
@@ -12,7 +13,10 @@ import LagChainTool
 
 COUNT = 10
 SPACING = 1.5
-LAG = 0.30
+HEAD_TIME = 0.15   # 秒：头部延迟时间
+TAIL_TIME = 0.60   # 秒：尾部延迟时间
+HEAD_AMP = 1.0     # 0~1：头部延迟幅度
+TAIL_AMP = 1.0     # 0~1：尾部延迟幅度
 
 
 def main():
@@ -35,10 +39,15 @@ def main():
             mc.setAttr(shapes[0] + ".overrideColorRGB", r, g, b, type="double3")
 
     # 直接调用工具 API 建立延迟链（链头 -> 链尾）
-    info = LagChainTool.build_lag_chain(names, lag=LAG, axes=["X", "Y", "Z"], keep_gap=True)
+    info = LagChainTool.build_lag_chain(
+        names,
+        head_time=HEAD_TIME, tail_time=TAIL_TIME,
+        head_amp=HEAD_AMP, tail_amp=TAIL_AMP,
+        axes=["X", "Y", "Z"], keep_gap=True)
     mc.select(info["head"], replace=True)
     mc.viewFit("persp", all=False, fitFactor=1.0)
-    print("LagChainTool demo ready: %s -> %s (%d objects). Drag the head or tweak its 'lag' attribute in the Channel Box."
+    print("LagChainTool demo ready: %s -> %s (%d objects). Drag the head or tweak "
+          "lagHeadTime / lagTailTime / lagHeadAmp / lagTailAmp in the Channel Box."
           % (info["head"], info["tail"], info["count"]))
 
 
