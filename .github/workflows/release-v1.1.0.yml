@@ -1,0 +1,49 @@
+name: Release v1.1.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v1.1.0.yml'
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create tag and release v1.1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > /tmp/notes.md <<'EOF'
+          ## LagChainTool v1.1.0
+
+          ### 新功能 / Features
+          - 链头单一 `lag` 属性拆分为 4 个 keyable 属性，均可实时调参与打关键帧，并与面板 4 个数值框双向同步：
+            - `lagHeadTime` 头部延迟时间（秒），默认 0.15 s，范围 0.01 ~ 5.00 s
+            - `lagTailTime` 尾部延迟时间（秒），默认 0.60 s，范围 0.01 ~ 5.00 s
+            - `lagHeadAmp` 头部延迟幅度，默认 1.00，范围 0.00 ~ 1.00
+            - `lagTailAmp` 尾部延迟幅度，默认 1.00，范围 0.00 ~ 1.00
+          - 头尾插值模型：第 1 个跟随者取头部参数、最后一个取尾部参数，中间按链上归一化位置线性插值：
+            `tau = headTime + (tailTime - headTime) * pos`，`amp = headAmp + (tailAmp - headAmp) * pos`
+          - 时间常数按场景 fps 换算：表达式内 `currentTimeUnitToFPS()` 得 `dt = 1/fps`，`s = amp * exp(-dt / tau)`，不同帧率体感一致。
+          - 时间与幅度独立影响结果：时间控制滞后持续/收敛快慢；幅度控制每步保留的滞后位移强度（1=完整延迟，0=立即跟随）。
+          - 实时调参：面板修改任意一项直接写回链头属性并即时刷新表达式结果，无需重新创建链；在通道盒改属性同样实时生效，重新选中链头时面板自动读回。
+          - 兼容清理：清除/重复执行会一并清理旧版单一 `lag` 属性与旧表达式前缀 `lagChainExpr*`，并复位原始位置。
+
+          ### 其他 / Other
+          - 面板 UI：原单一 lag 滑杆替换为 4 个 QDoubleSpinBox（头/尾时间带 `s` 后缀，头/尾幅度 0~1），状态栏/日志同步显示 4 个参数。
+          - `build_lag_chain` API 更新：`build_lag_chain(objs, head_time=0.15, tail_time=0.60, head_amp=1.0, tail_amp=1.0, axes=None, keep_gap=True)`。
+          - 新增自动化测试 `tests/test_lag_chain_tool.py`（mayapy 无头逻辑测试 + GUI 面板测试：4 属性/插值系数/时间幅度求值/实时修改/清除复位/旧 lag 清理/单例面板/PySide2&6 写法）。
+          - 已在 Maya 2024.2 (Windows, zh_CN) 实测：重启 Maya 后 `LagChainTool;`、工具架按钮同款命令、`import LagChainTool; LagChainTool.show()` 均可打开面板，4 项实时调整、建链与清除正常。
+
+          ### English
+          - Replaced the single head `lag` attribute with four keyable attributes: `lagHeadTime` (0.15 s default, 0.01–5.0), `lagTailTime` (0.60 s default, 0.01–5.0), `lagHeadAmp` (1.0 default, 0–1), `lagTailAmp` (1.0 default, 0–1).
+          - Followers interpolate head→tail parameters linearly by normalized chain position; time constant is fps-aware (`currentTimeUnitToFPS()`), amplitude scales the retained lag per step (`s = amp * exp(-(1/fps)/tau)`).
+          - Panel exposes 4 live spin boxes two-way synced with the head attributes; editing updates expressions immediately without rebuilding.
+          - `clear_lag_chain()` also cleans legacy `lag` + `lagChainExpr*`; updated API, README and added automated tests.
+          EOF
+          gh release create v1.1.0 --target e91b8026e32a75b3e57e8f5c4750f415dc1f5952 --title "LagChainTool v1.1.0" --notes-file /tmp/notes.md
